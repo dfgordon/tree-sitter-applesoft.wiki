@@ -1,3 +1,5 @@
+# Syntax Trees
+
 ## Why Syntax Trees
 
 Suppose you want to find the `print` token in a BASIC program.  You might naively try pattern matching against `print`.  But this would fail, if the program were, say,
@@ -21,7 +23,7 @@ The purpose of a syntax tree is to provide information about the content of an e
 ## S-expressions
 
 S-expressions are a way of writing a syntax tree in textual form.  Given the second example above, this parser yields the S-expression
-```s
+```scheme
 (source_file
   (line
     (linenum) (statement (tok_print) (str)) (statement (tok_rem) (comment_text)))

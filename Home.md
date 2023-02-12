@@ -3,7 +3,7 @@
 
 ## The Language
 
-Applesoft BASIC is the high level language that was delivered with some of the earliest Apple computers.  It is of interest today mainly as a matter of historical interest or nostalgia.  It is an interpreted language, designed to be programmed by means of line entry.  In particular, the programmer would enter a line, which was immediately tokenized (mainly replacing keywords with negative ASCII characters) by a very simple algorithm.  The program could be listed back by way of a detokenizer, or changed by re-entering lines.  Error checking only happened at runtime.  In this programming cycle, line numbers are central.  The entire Applesoft package had to fit within a 12 kilobyte memory footprint, which explains some of its limitations.
+Applesoft BASIC is the high level language that was delivered with some of the earliest Apple computers.  It is of interest today mainly as a matter of historical interest or nostalgia.  It is an interpreted language, designed to be programmed by means of line entry.  In particular, the programmer would enter a line, which was immediately tokenized (mainly replacing keywords with negative ASCII characters) by a very simple algorithm.  The program could be listed back by way of a detokenizer, or changed by re-entering lines.  Error checking only happened at runtime.  In this programming cycle, line numbers are central.  The entire Applesoft package had to fit within a 10 kilobyte memory footprint, which explains some of its limitations.
 
 ## The Parser
 

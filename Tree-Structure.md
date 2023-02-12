@@ -254,13 +254,22 @@ The parser recognizes three kinds of literals: real numbers, integer numbers, an
 (real)
 ```
 ```bas
+-1.0
+```
+```scheme
+(unary_aexpr (tok_minus) (real))
+```
+```bas
 "hello"
 ```
 ```scheme
 (str)
 ```
 
-Note that literals appearing in `DATA` statements are treated differently (see below).
+Two important points:
+
+* the sign is never part of the literal, it must be obtained from the parent expression (perhaps unary)
+* literals appearing in `DATA` statements are treated differently (see below)
 
 ## Special Statement Nodes
 

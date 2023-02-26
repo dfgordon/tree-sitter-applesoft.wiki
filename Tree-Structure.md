@@ -36,7 +36,7 @@ The root node of every Applesoft program is `source_file`, which is always a seq
 (source_file (line...) (line...) ...)
 ```
 
-where ellipses denote that additional child nodes are possible.  The first child of `line` is always `linenum` (line number).  Subsequent *named* children of `line` are either `statement` or `terminal_statement`.  If there is a `terminal_statement` it will always be last, and will always end with a `terminal_str`.  For a line we have
+where ellipses denote that additional child nodes are possible.  The first child of `line` is always `linenum` (line number), and subsequent *named* children of `line` are always `statement`:
 
 ```scheme
 (line (linenum) (statement...) (statement...) ...)
@@ -55,16 +55,7 @@ PRINT "hello"
 (statement (tok_print) (str))
 ```
 
-Technically `(str)` is a trivial expression, the parser is merely hiding the wrapper. A detail to be aware of is that when the string is unterminated (which is allowed if it ends the line), the syntax nodes are different:
-
-```bas
-PRINT "hello
-```
-```scheme
-(terminal_statement (tok_print) (terminal_str))
-```
-
-If a synonym is used, such as `?` in place of `PRINT`, it makes no difference to the syntax tree.
+Technically `(str)` is a trivial expression, the parser is merely hiding the wrapper.  If a synonym is used, such as `?` in place of `PRINT`, it makes no difference to the syntax tree.
 
 Separators within statements, such as `;` or `,` are typically anonymous nodes.  For example,
 
@@ -266,10 +257,11 @@ The parser recognizes three kinds of literals: real numbers, integer numbers, an
 (str)
 ```
 
-Two important points:
+Three important details:
 
 * the sign is never part of the literal, it must be obtained from the parent expression (perhaps unary)
 * literals appearing in `DATA` statements are treated differently (see below)
+* The `str` node can be missing the unquote if the string runs to end of line (this is a characteristic of Applesoft)
 
 ## Special Statement Nodes
 

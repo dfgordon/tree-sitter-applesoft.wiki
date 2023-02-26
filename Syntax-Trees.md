@@ -50,26 +50,31 @@ if (curs.nodeType=='tok_print')
 ```
 Applications will often make use of a standard function to walk the whole tree using cursor functions.  As an example, [vscode-language-applesoft](https://github.com/dfgordon/vscode-language-applesoft) does it like this:
 ```ts
-walk(syntaxTree: Parser.Tree,visit: (node: Parser.TreeCursor) => WalkerChoice)
-{
-	const curs = syntaxTree.walk();
-	let choice : WalkerChoice = WalkerOptions.gotoChild;
-	do
-	{
-		if (choice==WalkerOptions.gotoChild && curs.gotoFirstChild())
-			choice = visit(curs);
-		else if (choice==WalkerOptions.gotoParentSibling && curs.gotoParent() && curs.gotoNextSibling())
-			choice = visit(curs);
-		else if (choice==WalkerOptions.gotoSibling && curs.gotoNextSibling())
-			choice = visit(curs);
-		else if (curs.gotoNextSibling())
-			choice = visit(curs);
-		else if (curs.gotoParent())
-			choice = WalkerOptions.gotoSibling;
-		else
-			choice = WalkerOptions.exit;
-	} while (choice!=WalkerOptions.exit);
-}
+	walk(syntaxTree: Parser.Tree,visit: (node: Parser.TreeCursor) => WalkerChoice) {
+		this.depth = 0;
+		const curs = syntaxTree.walk();
+		let choice : WalkerChoice = WalkerOptions.gotoChild;
+		do {
+			if (choice == WalkerOptions.gotoChild && curs.gotoFirstChild()) {
+				this.depth++;
+				choice = visit(curs);
+			}
+			else if (choice == WalkerOptions.gotoParentSibling && curs.gotoParent() && curs.gotoNextSibling()) {
+				this.depth--;
+				choice = visit(curs);
+			}
+			else if (choice==WalkerOptions.gotoSibling && curs.gotoNextSibling())
+				choice = visit(curs);
+			else if (curs.gotoNextSibling())
+				choice = visit(curs);
+			else if (curs.gotoParent()) {
+				this.depth--;
+				choice = WalkerOptions.gotoSibling;
+			}
+			else
+				choice = WalkerOptions.exit;
+		} while (choice!=WalkerOptions.exit);
+	}
 ```
 Note that the visit function will generally need to be bound to some class of which `walk` is a member, in order to pass information out of the function.  In particular, you will have something like
 ```ts

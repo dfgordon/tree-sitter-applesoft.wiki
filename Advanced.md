@@ -4,7 +4,9 @@
 
 Applesoft programs that originate from a tokenized file can have unexpected characters in string literals or comments.  For example, a carriage return or line feed could be embedded in a comment in order to produce a certain effect when the user types `LIST`.  The recommended way to handle this is to replace such characters with hex escapes during detokenization.  For example, if some comment text is tokenized as `6e756d0d313233`, it should be detokenized as `num\x0d123`.  Here, `\x0d` is the hex escape for the carriage return.  The tokenizer similarly has to recognize the hex escapes and translate them back to embedded characters.
 
-The parser itself is not aware of escape sequences, but this is fairly easy to handle downstream.  The only nodes where this should be needed are `str`, `comment_text`, and `data_str`.
+The parser itself is not aware of escape sequences, but this is fairly easy to handle downstream.  The only nodes where this should be needed are `str`, `comment_text`, `data_str`, and `data_literal`.
+
+*Escapes should be kept to a minimum since other tools will probably not handle them.*
 
 ## Tokenization
 
@@ -22,7 +24,7 @@ Tokenizing a file is a matter of walking the syntax tree and mapping each syntax
 During detokenization, the syntax tree is not available, but the required parsing is very simple.  If there are no hex escapes, we have:
 
 * If the link address is 0, stop, otherwise skip it
-* Convert the 16-bit line number to an ASCII string
+* Convert the 16-bit line number to an ASCII string followed by a space
 * Map any negative ASCII byte to the token's lexeme enclosed by spaces
 * Map any positive ASCII byte to the corresponding character
 * Map the next ASCII NULL to whatever new line token is appropriate for the platform
@@ -54,13 +56,13 @@ a"b"
 ?OUT OF DATA ERROR IN 50
 ```
 
-First of all, notice `hello` is printed only once.  This is because the tokenizer interpreted the `PRINT` statement on line 10 as part of the `DATA` literal.  You can prove this to yourself by going to the monitor and examining the tokens (you will see the ASCII for `PRINT`, not the token).  In contrast, the `READ A$` statement considers the `DATA` on line 10 to terminate with the colon, since only `a"b` was read into `a$`.
+First of all, notice `hello` is printed only once.  This is because the tokenizer and the execution parser both interpret the `PRINT` statement on line 10 as part of the `DATA` literal.  In contrast, the `READ A$` statement considers the `DATA` on line 10 to terminate with the colon, since only `a"b` was read into `a$`.
 
 Lines 20-40 are straightforward, line 20 is interpreted consistently as two separate statements, so there is no problem.
 
-The `OUT OF DATA` error on line 50 illustrates that the `: print "hello"` on line 10 is essentially dead code: it is neither executed, nor processed by `READ` at any point.
+The `OUT OF DATA` error on line 50 illustrates that the `: print "hello"` on line 10 is dead code: it is neither executed, nor processed by `READ` at any point.  The lack of either a syntax error or two `hello` strings in the output points to the same conclusion.
 
-What the parser does is to treat the `DATA` statement the same way as `READ`.  Since there is really no way to make this consistent, downstream tools should always give the user some warning under these conditions.  The condition that needs to be detected is a data literal with odd quote parity, followed by another statement on the same line.
+What the parser does is to treat the `DATA` statement the same way as `READ`.  Since there is no way to make this consistent, downstream tools should always give the user some warning under these conditions.  The condition that needs to be detected is a data literal with odd quote parity followed by a colon (e.g. `DATA a "b : HOME` is parsed as two statements by us and by `READ`, while it is parsed as one statement by the tokenizer and execution parser).
 
 ## Issues with DATA Part 2
 
@@ -81,3 +83,44 @@ As above, the parser is consistent with `READ`, i.e., it will not include leadin
 
 The parser will recognize and accept tokens that normally would not appear in a program, such as immediate mode tokens like `NEW`, or tokens that would normally be routed to DOS from a string, like `PR#`.  Downstream can easily detect these and display a warning or error message as appropriate.
 
+## ONERR GOTO
+
+The parser will accept statements following `ONERR GOTO` on the same line.  However, the Applesoft interpreter will ignore such statements.  Downstream should emit a warning if such trailing statements are detected.
+
+Applesoft has some issues with the stack while handling an error.  As an example, the following program will not work as expected:
+
+```bas
+10 onerr goto 1000
+20 i = 0: gosub 100: end
+
+100 print i: i = i + 1: if i = 2 then return
+110 err: rem deliberate syntax error
+120 goto 100
+
+1000 rem error handler
+1010 if peek(222) = 16 then 100: rem syntax error
+1020 print "error "; peek(222): rem other error
+1030 end 
+```
+
+The output will be
+
+```
+0
+1
+error 22
+```
+
+Error 22 is `RETURN WITHOUT GOSUB`.  This error happens because the correct stack pointer is not setup until `RESUME` is encountered.  So if the error handler terminates with `GOTO` there can be a problem.  The problem is corrected by inserting `CALL -3288` at the start of the error handler.  The code at `-3288` is the last few instructions in the `RESUME` statement.  It sets the stack pointer to its value prior to the offending statement's execution and then goes to the statement following the one currently being executed. There is no problem in using both `CALL -3288` and `RESUME` in an error handler.  In particular, `RESUME` does not depend on the state of the stack pointer at all.
+
+In earlier documentation, the suggestion was to use the following machine language subroutine to repair the stack:
+
+```
+*300: 68 a8 68 a6 df 9a 48 98 48 60
+```
+
+There is no need for this, `CALL -3288` has the same effect.
+
+As a side note, the interpreter does not put anything on the stack as part of its internal error handling routine.  Any garbage left on the stack originates during processing of the offending statement.
+
+One way for a language server to handle these issues is to follow the flow from `ONERR GOTO` to the first branch in the error handler.  If there is no `CALL` statement along the way emit a warning.

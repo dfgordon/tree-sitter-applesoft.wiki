@@ -1,5 +1,46 @@
 # Advanced Parsing
 
+## Ampersand Commands
+
+The parser imposes limits on ampersand syntax.  It recognizes function-like and statement-like syntax.  The function-like syntax is
+
+`& [name|overload] (expr[{,expr}])`
+
+The statement-like syntax takes the forms:
+
+`& str|overload [sep1] [amp_args]`
+
+`& name [sep1 amp_args]`
+
+where
+
+* `amp_args = expr[{,expr}] [{sep2 expr[{,expr}]}] `
+* `sep2` is `TO`, `AT`, `STEP`, `THEN`, `GOTO`, `GOSUB`, or any of the characters `!@#;_{}[]\|`
+* `sep1` adds to `sep2` the characters `^*-=+,.<>/`
+* `overload` is any word-like reserved token
+* `name` is a name satisfying the rules for real variables
+
+Examples:
+
+```bas
+10 & bessel (c1*x,n,ans)
+20 & ("cosh",c2*x,ans)
+30 & print "using";"0.000";a$
+31 & "print using" > "0.000";a$
+32 & prusng > "0.000";a$
+40 & "draw3d" x,y,z to u,v,w
+50 & line3d at x,y,z to u,v,w
+60 & mode = 1
+```
+
+As an anti-example, the classic `print usng` syntax is not accepted:
+
+```bas
+10 & print usng > "0.000";a$: rem  not accepted!
+```
+
+To understand why, consider: is `usng` a variable?  If yes, then is `print usng > "0.000"` trying to print an erroneous expression?
+
 ## Embedded Characters
 
 Applesoft programs that originate from a tokenized file can have unexpected characters in string literals or comments.  For example, a carriage return or line feed could be embedded in a comment in order to produce a certain effect when the user types `LIST`.  The recommended way to handle this is to replace such characters with hex escapes during detokenization.  For example, if some comment text is tokenized as `6e756d0d313233`, it should be detokenized as `num\x0d123`.  Here, `\x0d` is the hex escape for the carriage return.  The tokenizer similarly has to recognize the hex escapes and translate them back to embedded characters.

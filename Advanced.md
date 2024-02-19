@@ -25,9 +25,9 @@ Examples:
 ```bas
 10 & bessel (c1*x,n,ans)
 20 & ("cosh",c2*x,ans)
-30 & print "using";"0.000";a$
-31 & "print using" > "0.000";a$
-32 & prusng > "0.000";a$
+30 & print "using";"0.000";x
+31 & "print using" > "0.000";x
+32 & prusng > "0.000";x
 40 & "draw3d" x,y,z to u,v,w
 50 & line3d at x,y,z to u,v,w
 60 & mode = 1
@@ -36,7 +36,7 @@ Examples:
 As an anti-example, the classic `print usng` syntax is not accepted:
 
 ```bas
-10 & print usng > "0.000";a$: rem  not accepted!
+10 & print usng > "0.000";x: rem  not accepted!
 ```
 
 To understand why, consider: is `usng` a variable?  If yes, then is `print usng > "0.000"` trying to print an erroneous expression?
